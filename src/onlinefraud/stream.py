@@ -37,8 +37,9 @@ def regime_weight(i: int) -> float:
     return 0.0
 
 
-def events(n: int = N, seed: int = 11):
-    """Yields (i, features dict, is_fraud). For each event the pattern in force is drawn by regime_weight."""
+def events(n: int = N, seed: int = 11, shift: bool = True):
+    """Yields (i, features dict, is_fraud). For each event the pattern in force is drawn by regime_weight.
+    With shift=False the old pattern holds throughout (used to count false drift alarms)."""
     rng = np.random.default_rng(seed)
     for i in range(n):
         x = {"amount": float(np.round(rng.lognormal(3.8, 0.9), 2)),
@@ -47,7 +48,7 @@ def events(n: int = N, seed: int = 11):
              "country_mismatch": float(rng.random() < 0.08),
              "night": float(rng.random() < 0.2),
              "items": float(rng.integers(1, 6))}
-        new = rng.random() < regime_weight(i)
+        new = rng.random() < (regime_weight(i) if shift else 0.0)
         z = _score_new(x) if new else _score_old(x)
         y = bool(rng.random() < 1 / (1 + np.exp(-z)))
         yield i, x, y
